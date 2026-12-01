@@ -1,7 +1,7 @@
 {
   "api_version": "casa.specialist-component/v1",
   "component_id": "casa/mtg",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "default_persona": {
     "ref": "casa/judge@0.2.0",
     "checksum": "sha256:3daccc4f1146ebd655ab615aecdd0faee2d1e96f5f6005a12fe99934d8b41421"
@@ -22,5 +22,5 @@
       }
     }
   ],
-  "checksum": "sha256:ef78e6c250b2749fd45f590b2cde5d2febde04aa31d5026c54d3b228d2f3f3bf"
+  "checksum": "sha256:208ef51d9b911d82c642d0d990c7dbe615926e212d5d98034db3f1d4f59fb2d6"
 }

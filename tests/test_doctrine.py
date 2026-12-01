@@ -97,12 +97,20 @@ def test_the_procedure_skill_is_loaded():
     assert role["tools"]["skills"] == "all"
 
 
-def test_a_refused_hand_off_has_a_fallback():
-    """Casa refuses hand_off in the judge's own chat (delegation depth 0) and
-    on voice; the Fido sentence must say what to do then, in the served part."""
+def test_no_colleague_to_ask_has_a_fallback():
+    """Fido is asked by message, and only when he is among the colleagues the
+    judge can write to; the Fido sentence must say what to do when he is not,
+    in the served part, and no projection may name the removed tool."""
     served = " ".join((_core() + _section("Text projection")).split())
     assert "Fido" in served
-    assert "if Casa refuses the hand-off" in served
+    assert "by message" in served
+    assert "when Fido is among the colleagues you can write to" in served
+    assert "say plainly that it is not in the corpus" in served
+    for title in ("Text projection", "Guest projection", "Voice projection",
+                  "Restricted webhook projection"):
+        projection = " ".join((_core() + _section(title)).split())
+        assert "hand_off" not in projection, title
+        assert "hand-off" not in projection, title
 
 
 def test_a_delegated_answer_is_formatted_like_a_direct_one():

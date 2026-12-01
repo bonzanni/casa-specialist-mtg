@@ -1,9 +1,9 @@
 """The procedure's carrier rules: what the judge's ruling is written as.
 
 Casa gives the judge two surfaces and nothing marks which one a run is on
-except the tools present. With a `StructuredOutput` tool (a voice hand-off
+except the tools present. With a `StructuredOutput` tool (a voice question
 from Gary), the tool call is the ruling and Gary speaks its summary. Without
-one (Telegram: his own chat, or a hand-off from Ellen), the final message is
+one (Telegram: his own chat, or a question from Ellen), the final message is
 posted to the operator as written, so it must be a ruling written for a
 person, not a YAML block.
 
