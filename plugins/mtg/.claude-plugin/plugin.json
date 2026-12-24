@@ -1,6 +1,6 @@
 {
   "name": "mtg",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "MTG judge corpus tools (offline CR + oracle cards + rulings) and ruling methodology skill.",
   "author": {"name": "Nicola Bonzanni", "url": "https://github.com/bonzanni"},
   "homepage": "https://github.com/bonzanni/casa-specialist-mtg",
@@ -9,6 +9,7 @@
   "keywords": ["casa", "mtg", "magic-the-gathering", "rules", "mcp"],
   "casa": {
     "setupTool": "setup_corpus",
+    "pictureHosts": ["api.scryfall.com"],
     "resultContract": {
       "version": 1,
       "tools": {

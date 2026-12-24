@@ -1,6 +1,8 @@
 """MCP server tool-function tests against a tiny fixture corpus."""
 import json
+import re
 import sqlite3
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -868,6 +870,86 @@ def test_no_symbols_line_when_the_corpus_carries_no_cost(db):
 def test_scryfall_url_is_one_wellformed_url_for_any_id(db):
     assert (db._scryfall_url("a b&c#d")
             == "https://scryfall.com/search?q=oracleid%3Aa%20b%26c%23d")
+
+
+# The form Casa (0.401.0) shows as a picture, written here from its
+# documentation: plain https, the named host, a path of letters, digits and
+# "._~/-", a query of those and "&=+,:", a "%" only before two hex digits, at
+# most 512 characters; the text holds none of "[]\\<>&`" and no control
+# character, and is at most 200 characters long.
+_CASA_PICTURE = re.compile(
+    r"!\[[^\[\]\\<>&`\x00-\x1f\x7f-\x9f\u2028\u2029]{0,200}\]"
+    r"\((https://api\.scryfall\.com"
+    r"(?:/(?:[A-Za-z0-9._~/-]|%[0-9A-Fa-f]{2})*)?"
+    r"(?:\?(?:[A-Za-z0-9._~/&=+,:-]|%[0-9A-Fa-f]{2})*)?)\)")
+
+_NAMES = [
+    "Counterbalance",
+    "Fire // Ice",
+    "Delver of Secrets // Insectile Aberration",
+    "Lim-Dûl's Vault",
+    "R&D's Secret Lair",
+    "Erase (Not the Urza's Legacy One)",
+    "Who // What // When // Where // Why",
+    "\"Ach! Hans, Run!\"",
+    "Borrowing 100,000 Arrows",
+    "+2 Mace",
+    "a[b]c\\d<e>`f\x85g\u2028h",
+    "x" * 141,
+]
+
+
+@pytest.mark.parametrize("name", _NAMES)
+def test_a_picture_is_in_the_form_casa_shows(db, name):
+    picture = db._picture(name)
+    m = _CASA_PICTURE.fullmatch(picture)
+    assert m, picture
+    assert len(m.group(1)) <= 512
+    # the address asks for exactly this card, whatever its name holds
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(m.group(1)).query,
+                                  strict_parsing=True)
+    assert query == {"exact": [name], "format": ["image"],
+                     "version": ["normal"]}
+
+
+def test_the_picture_address_is_the_documented_one(db):
+    assert db._picture("Fire // Ice") == (
+        "![Fire // Ice](https://api.scryfall.com/cards/named"
+        "?exact=Fire%20%2F%2F%20Ice&format=image&version=normal)")
+
+
+@pytest.mark.parametrize("name", ["", "   ", None, 7, "x" * 500])
+def test_no_picture_when_no_address_can_be_written(db, name):
+    # "x" * 500 would be an address longer than Casa shows
+    assert db._picture(name) == ""
+
+
+def test_lookup_carries_a_picture_line_after_the_link(db):
+    lines = db.tool_lookup_card({"name": "grizzly bears"}).splitlines()
+    j = lines.index("scryfall: https://scryfall.com/search?q=oracleid%3Aoid1")
+    assert lines[j + 1] == (
+        "picture: ![Grizzly Bears](https://api.scryfall.com/cards/named"
+        "?exact=Grizzly%20Bears&format=image&version=normal)")
+
+
+def test_lookup_has_no_picture_line_for_a_name_too_long_to_address(db):
+    con = sqlite3.connect(db.DB_PATH)
+    long_name = "y" * 500
+    con.execute("INSERT INTO cards VALUES ('oid9',?,?,'Creature','','[]')",
+                (long_name, long_name))
+    con.execute("INSERT INTO cards_fts VALUES (?,'oid9')", (long_name,))
+    con.commit(); con.close()
+    db._reset_db()
+    out = db.tool_lookup_card({"name": long_name})
+    assert "oracle_id: oid9" in out and "picture:" not in out
+
+
+def test_the_plugin_names_the_host_its_pictures_are_on(db):
+    manifest = json.loads((Path(__file__).resolve().parent.parent / "plugins"
+                           / "mtg" / ".claude-plugin" / "plugin.json").read_text())
+    host = urllib.parse.urlsplit(
+        _CASA_PICTURE.fullmatch(db._picture("Island")).group(1)).hostname
+    assert manifest["casa"]["pictureHosts"] == [host]
 
 
 def test_symbols_survive_the_wire(db):

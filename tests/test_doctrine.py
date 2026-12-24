@@ -130,7 +130,7 @@ def test_links_symbols_and_showing_a_card_are_core_rules():
     be in Core or a friend in a group gets `{U}{R}` and no link."""
     core = re.sub(r"\s+", " ", _core())
     for anchor in ("`scryfall`", "`mana_symbols`", "never from memory",
-                   "linked name first", "written answer"):
+                   "answer with the linked name", "written answer"):
         assert anchor in core, anchor
     for symbol in "⚪🔵⚫🔴🟢◇Ⓧ↷↶⚡φ①":
         assert symbol in core, symbol
@@ -139,6 +139,25 @@ def test_links_symbols_and_showing_a_card_are_core_rules():
 def test_voice_fields_take_no_links_or_symbols():
     core = re.sub(r"\s+", " ", _core())
     assert "never in a StructuredOutput field" in core
+    assert "Links, pictures and drawn symbols are never in a StructuredOutput field" in core
+
+
+def test_showing_a_card_shows_its_picture_only_where_one_can_be_shown():
+    """A guest run is served Core only, so the picture rule is there. The
+    picture is the lookup's line, never written from memory; a Casa older
+    than 0.401.0 says nothing about pictures in its formatting note and would
+    show the Markdown as text, so the rule depends on that note; and a ruling
+    carries no picture."""
+    core = re.sub(r"\s+", " ", _core())
+    for anchor in ("the Markdown that follows `picture:` in the lookup, copied as it stands",
+                   "never an address from memory",
+                   "When your formatting note says how a picture is written",
+                   "begins with the card's picture, on a line of its own above the linked name",
+                   "With no such note, or no `picture` line in the lookup, leave the picture out; "
+                   "the linked name, cost and type line stay",
+                   "never part of a ruling"):
+        assert anchor in core, anchor
+    assert "no picture shows" not in core and "linked name first" not in core
 
 
 def test_a_guest_may_be_shown_a_card():

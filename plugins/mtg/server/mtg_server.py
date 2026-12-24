@@ -302,6 +302,34 @@ def _scryfall_url(oracle_id) -> str:
     # no printing, and no card name to be ambiguous.
     return ("https://scryfall.com/search?q=oracleid%3A"
             + urllib.parse.quote(str(oracle_id), safe=""))
+
+
+_PICTURE_ADDRESS_MAX = 512
+_PICTURE_TEXT_MAX = 200
+# What the text between the brackets of a Markdown picture may not hold if
+# the picture is to be read as one everywhere it is shown.
+_NOT_IN_PICTURE_TEXT = re.compile(
+    "[\\[\\]\\\\<>&`\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
+def _picture(name) -> str:
+    """The card's picture as Markdown, or "" when no address can be written.
+
+    By exact name, the one thing the corpus has that Scryfall resolves to a
+    picture: that address redirects to the image of the card's default
+    printing. The name is percent-encoded whole, so the address holds letters,
+    digits, ``-._~`` and ``%XX`` only, whatever the card is called. Nothing is
+    fetched here; whoever shows the answer loads the picture.
+    """
+    if not isinstance(name, str) or not name.strip():
+        return ""
+    address = ("https://api.scryfall.com/cards/named?exact="
+               + urllib.parse.quote(name, safe="")
+               + "&format=image&version=normal")
+    if len(address) > _PICTURE_ADDRESS_MAX:
+        return ""
+    text = _NOT_IN_PICTURE_TEXT.sub("", name)[:_PICTURE_TEXT_MAX]
+    return f"![{text}]({address})"
 # --- card symbols and the Scryfall link: end ---
 
 
@@ -344,6 +372,9 @@ def _card_text(row) -> str:
                 lines.append(f"mana_symbols: {_mana_symbols(cost)}")
     lines.append(f"oracle_id: {row['oracle_id']}")
     lines.append(f"scryfall: {_scryfall_url(row['oracle_id'])}")
+    picture = _picture(row["name"])
+    if picture:
+        lines.append(f"picture: {picture}")
     return "\n".join(lines)
 
 
